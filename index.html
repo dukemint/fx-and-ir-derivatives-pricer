@@ -174,7 +174,7 @@ const SUB={
 };
 let sub='spot',msg='';
 function renderMD(){
- $('md-body').innerHTML=SUB[sub][1]()+card('Manual input',`<div class="mut">Edit any cell, or paste lines as key,value. Edited cells are outlined and saved in this browser. Keys look like the ones below.</div><textarea id="csv" rows="6" spellcheck="false">${Object.keys(DEF).filter(k=>k.startsWith(sub+'|')&&(sub!=='curve'||k.split('|')[1]===pick.ccy)&&(!['swap','vol'].includes(sub)||k.split('|')[1]===pick.pair)).map(k=>k+','+(get(k)??'')).join('\n')}</textarea><div class="bar"><button id="apply">Apply pasted values</button><button id="reset">Reset all to snapshot</button><span class="mut" role="status">${msg}</span></div>`);msg='';
+ $('md-body').innerHTML=SUB[sub][1]()+card('Manual input',`<div class="mut">Edit any cell, or paste lines as key,value. Edited cells are outlined and saved in this browser. Keys look like the ones below.</div><textarea id="csv" rows="6" spellcheck="false">${Object.keys(DEF).filter(k=>k.startsWith(sub+'|')&&(sub!=='curve'||k.split('|')[1]===pick.ccy)&&(!['swap','vol'].includes(sub)||k.split('|')[1]===pick.pair)).map(k=>k+','+(get(k)??'')).join('\n')}</textarea><div class="bar"><button id="apply">Apply pasted values</button><button id="reset">Reset ${SUB[sub][0]} only</button><span class="mut" role="status">${msg}</span></div>`);msg='';
  document.querySelectorAll('#subnav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===sub))}
 const market=`<div class="grid"><div class="card"><h2>General</h2>${field('md','date',['Valuation date','2026-12-31','date'])}${field('md','vndc',['USD/VND discounting',['Implied from swap points','VND rate curve']])}<div class="mut"><span id="data-note"></span> Check the date next to each value.</div><div class="bar"><button id="refresh">Reload latest data</button></div><div class="mut" id="live-note" role="status"></div><div class="mut">The button fetches G10 and USD/VND spot, SOFR, EUR, CAD and NOK rates directly from the sources. Other values refresh once a day. Cells you edited keep your value.</div><div class="mut">USD/VND spot: <a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>.</div></div></div>
 <nav class="sub" id="subnav" role="tablist">${Object.entries(SUB).map(([k,v])=>`<button role="tab" data-s="${k}">${v[0]}</button>`).join('')}</nav><div id="md-body"></div>`;
@@ -322,7 +322,7 @@ $('main').addEventListener('click',e=>{const d=e.target.dataset;
  if(d.fair){const p=d.fair;price(p);Object.entries(lastFair[p]||{}).forEach(([k,v])=>$(p+'-'+k).value=v);price(p)}
  else if(d.s){sub=d.s;location.hash='md-'+sub;renderMD()}
  else if(e.target.id==='refresh')refreshNow();
- else if(e.target.id==='reset'){O={};save();msg='Reset to snapshot.';renderMD()}
+ else if(e.target.id==='reset'){Object.keys(O).filter(k=>k.startsWith(sub+'|')).forEach(k=>delete O[k]);save();msg=`${SUB[sub][0]}: manual values cleared. Other tabs are unchanged.`;renderMD()}
  else if(e.target.id==='apply'){let n=0,bad=0;$('csv').value.split('\n').filter(l=>l.trim()).forEach(l=>{const i=l.lastIndexOf(','),k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(i>0&&k in DEF&&(v===''||isFinite(+v))){put(k,v);n++}else bad++});save();msg=`${n} lines applied`+(bad?`, ${bad} not recognised`:'');renderMD()}});
 $('main').addEventListener('change',e=>{const d=e.target.dataset;
  if(d.k){put(d.k,e.target.value);save();setTimeout(renderMD,0)}
