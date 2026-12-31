@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-31 04:14 UTC",
+ "updated": "2026-12-31 08:26 UTC",
  "status": {
   "ECB reference rates": "ok (9 values)",
   "ExchangeRate-API": "ok (1 values)",
@@ -130,8 +130,8 @@
    "src": "ECB Data Portal"
   },
   "curve|EUR|ON": {
-   "v": 2.698,
-   "asof": "2026-12-29",
+   "v": 2.699,
+   "asof": "2026-12-30",
    "src": "ECB Data Portal"
   },
   "curve|GBP|10Y": {
@@ -180,73 +180,73 @@
    "src": "Japan Ministry of Finance"
   },
   "curve|NOK|10Y": {
-   "v": 4.347,
-   "asof": "2026-12-29",
+   "v": 4.36,
+   "asof": "2026-12-30",
    "src": "Norges Bank"
   },
   "curve|NOK|1Y": {
-   "v": 4.703,
-   "asof": "2026-12-29",
+   "v": 4.685,
+   "asof": "2026-12-30",
    "src": "Norges Bank"
   },
   "curve|NOK|3M": {
-   "v": 4.426,
-   "asof": "2026-12-29",
+   "v": 4.414,
+   "asof": "2026-12-30",
    "src": "Norges Bank"
   },
   "curve|NOK|3Y": {
-   "v": 4.593,
-   "asof": "2026-12-29",
+   "v": 4.598,
+   "asof": "2026-12-30",
    "src": "Norges Bank"
   },
   "curve|NOK|5Y": {
-   "v": 4.431,
-   "asof": "2026-12-29",
+   "v": 4.44,
+   "asof": "2026-12-30",
    "src": "Norges Bank"
   },
   "curve|NOK|6M": {
-   "v": 4.554,
-   "asof": "2026-12-29",
+   "v": 4.517,
+   "asof": "2026-12-30",
    "src": "Norges Bank"
   },
   "curve|NOK|ON": {
    "v": 4.5,
-   "asof": "2026-12-29",
+   "asof": "2026-12-30",
    "src": "Norges Bank"
   },
   "curve|SEK|10Y": {
-   "v": 3.033,
-   "asof": "2026-12-29",
+   "v": 3.045,
+   "asof": "2026-12-30",
    "src": "Sveriges Riksbank"
   },
   "curve|SEK|1M": {
-   "v": 2.185,
-   "asof": "2026-12-29",
+   "v": 2.138,
+   "asof": "2026-12-30",
    "src": "Sveriges Riksbank"
   },
   "curve|SEK|2Y": {
-   "v": 2.646,
-   "asof": "2026-12-29",
+   "v": 2.735,
+   "asof": "2026-12-30",
    "src": "Sveriges Riksbank"
   },
   "curve|SEK|3M": {
-   "v": 2.336,
-   "asof": "2026-12-29",
+   "v": 2.333,
+   "asof": "2026-12-30",
    "src": "Sveriges Riksbank"
   },
   "curve|SEK|5Y": {
-   "v": 2.839,
-   "asof": "2026-12-29",
+   "v": 2.845,
+   "asof": "2026-12-30",
    "src": "Sveriges Riksbank"
   },
   "curve|SEK|6M": {
-   "v": 2.463,
-   "asof": "2026-12-29",
+   "v": 2.449,
+   "asof": "2026-12-30",
    "src": "Sveriges Riksbank"
   },
   "curve|SEK|7Y": {
-   "v": 2.906,
-   "asof": "2026-12-29",
+   "v": 2.924,
+   "asof": "2026-12-30",
    "src": "Sveriges Riksbank"
   },
   "curve|SEK|ON": {
