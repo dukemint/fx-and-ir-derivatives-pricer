@@ -2,16 +2,16 @@
 
 An interactive, single-file web app that prices FX Forwards, FX Swaps, Interest Rate Swaps (IRS), Cross Currency Swaps (CCS) and European FX Options, for USD/VND and the G10 currencies against USD.
 
-> **For learning purposes only.** Not for trading, valuation or investment decisions. Market data is a static snapshot, and some of it is illustrative.
+> **For learning purposes only.** Not for trading, valuation or investment decisions. Market data comes from public sources on different dates, and some of it is illustrative.
 
-**Live demo:** `https://<username>.github.io/<repository>/`
+**Live demo:** https://dukemint.github.io/fx-derivatives-pricer/
 
 ## Features
 
 - **Market data** by risk factor: spot, zero curves, swap points, cross-currency basis and volatility surface (tenors from O/N)
 - **Manual input:** edit any value or paste `key,value` lines. Overrides are saved in your browser
 - **Pricing:** NPV, fair/par rates, cashflows, sensitivities, spot or rate scenarios and charts
-- No server or build step. Open `index.html` in a browser
+- Daily data refresh with GitHub Actions; no server
 
 ## Methodology
 
@@ -118,29 +118,26 @@ Calculated by bump-and-reprice.
 - **Options:** European exercise only
 - **Not modelled:** bid/ask, credit, funding and other valuation adjustments, collateral terms
 
-## Market data sources
+## Market data
 
-Snapshot collected on 31 December 2026. Dates differ between sources.
+A GitHub Actions workflow runs `scripts/update_data.py` every day at about 07:30 Vietnam time, writes `data.json`, and deploys the site. The page shows the source and date of each value. If a source fails, its previous value is kept; before the first successful fetch, the snapshot built into `index.html` is used.
 
-| Data | Source | As of |
+| Data | Source | Update |
 |---|---|---|
-| Spot USD/VND | Trading Economics | 30 Dec 2026 |
-| Spot EUR/USD, USD/JPY, GBP/USD | Babypips market recap | 30 Dec 2026 |
-| Other G10 spot | Derived from ECB reference rates (via iban.com) and EUR/USD | 30 Dec 2026 |
-| USD O/N (SOFR) | New York Fed, via FRED | 28 Dec 2026 |
-| USD 1M–10Y | US Treasury par yields, via rateworkbench.com | 18 Dec 2026 |
-| VND O/N–6M | Interbank rates, nmquan.vn | 29 Dec 2026 |
-| VND 1Y–10Y | Government yields, Investing.com | 26 Oct 2026 |
-| Other government yields | Investing.com (EUR uses Germany) | 26 Oct 2026 |
-| EUR O/N (€STR), CHF O/N (SARON) | bluegamma.io | 2 Dec 2026 |
-| GBP O/N (SONIA) | cf.com | 22 Dec 2026 |
-| USD/VND swap points | Investing.com (mid) | 23 Oct 2026 |
-| Cross-currency basis | No source. Set to 0 | n/a |
-| Volatility surface | **Illustrative, not market data** | n/a |
+| G10 spot | ECB euro reference rates, crossed to USD | Automatic |
+| USD/VND spot | [Rates By Exchange Rate API](https://www.exchangerate-api.com), indicative | Automatic |
+| USD | US Treasury par yields, New York Fed (SOFR) | Automatic |
+| EUR | ECB Data Portal (€STR, AAA euro area par yields) | Automatic |
+| CAD, JPY, GBP | Bank of Canada, Japan Ministry of Finance, Bank of England | Automatic |
+| AUD, SEK, NOK | Reserve Bank of Australia, Sveriges Riksbank, Norges Bank | Automatic |
+| VND curve, USD/VND swap points, basis, volatility | `manual.json` | By hand |
+| CHF, NZD, and tenors a source does not publish | Built-in snapshot (mainly Investing.com, 26 Oct 2026) | Static |
 
-O/N rates for JPY, AUD, NZD, CAD, SEK and NOK are blank and extrapolated from the first available tenor.
+**Volatility is illustrative and basis is set to 0. Neither is market data.**
 
-Third-party data remains subject to each provider's terms of use. Check them before redistributing.
+To update a manual value, edit `v` and `asof` in `manual.json` on GitHub and commit. The site is redeployed automatically.
+
+Third-party data remains subject to each provider's terms of use.
 
 ## Testing
 
@@ -155,4 +152,9 @@ The results have **not** been validated against an independent pricing system.
 
 ## Run locally
 
-Download `index.html` and open it in a browser.
+```
+python3 scripts/update_data.py
+python3 -m http.server
+```
+
+Then open http://localhost:8000.

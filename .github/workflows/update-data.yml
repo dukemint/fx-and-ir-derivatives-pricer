@@ -1,0 +1,49 @@
+name: Update data and deploy
+
+on:
+  schedule:
+    - cron: "30 0 * * *"   # 07:30 Vietnam time
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch market data
+        continue-on-error: true   # the site still deploys with the previous data
+        run: python3 scripts/update_data.py
+      - name: Save data.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git diff --cached --quiet || { git commit -m "Update market data" && git push; }
+      - name: Collect site files
+        run: mkdir _site && cp index.html data.json manual.json _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

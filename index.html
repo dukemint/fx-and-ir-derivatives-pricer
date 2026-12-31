@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FX Derivatives Pricer</title>
+<meta name="claude:search" content="A skeleton web pricer for FX derivatives: Forward, FX Swap, IRS, Cross Currency Swap and Options. Has tabs for market data and each product with input forms and result panels; calculations are not built yet. English labels, finance dashboard look.">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#14202b;--mut:#5f6e7d;--line:#dbe1e8;--acc:#0b6e6e;--warn:#8a5a00}
+@media (prefers-color-scheme:dark){:root{--bg:#10161d;--card:#18212b;--ink:#e6edf3;--mut:#93a2b1;--line:#2b3846;--acc:#45c1b8;--warn:#e0b050}}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif}
+main,header,nav{max-width:1080px;margin:0 auto;padding:0 16px}
+h1{font-size:22px;margin:18px 0 2px}h2{font-size:15px;margin:0 0 10px}.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>FX Derivatives Pricer</h1><div class="mut">Market data is ready to use and editable. Pricing uses simplified conventions and public data. A learning project, not for trading.</div></header>
+
+<style>
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-top:14px;margin-bottom:16px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:10px 14px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:7px 0}
+input,select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit;width:150px;box-sizing:border-box}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:500}
+td input{width:84px;text-align:right}
+.tag{color:var(--warn);font-size:12px}
+nav.sub{margin-top:0}nav.sub button{padding:6px 12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.bar button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 12px;font:inherit;cursor:pointer}
+input.ed{border-color:var(--acc);border-width:2px}textarea{width:100%;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;font:12px monospace}
+svg{display:block;max-width:100%}
+svg text{fill:var(--mut);font:14px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h2,table,.mut,.legend{font-family:system-ui,sans-serif}.legend{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0 10px}
+</style>
+<nav id="nav" role="tablist"></nav>
+<main id="main"></main>
+
+<script>
+// ===== 1. PRODUCT CONFIG: add new fields here =====
+const CCYS=['USD','VND','EUR','JPY','GBP','CHF','AUD','NZD','CAD','SEK','NOK'];
+const PAIRS=['USD/VND','EUR/USD','USD/JPY','GBP/USD','USD/CHF','AUD/USD','NZD/USD','USD/CAD','USD/SEK','USD/NOK'];
+const PAIR=['Currency pair',PAIRS], SIDE=['Direction',['Buy base','Sell base']];
+const N=['Notional (base)',1000000];
+const PRODUCTS={
+ fwd:{name:'FX Forward',fields:{pair:PAIR,side:SIDE,n:N,value:['Maturity date','2027-03-31','date'],k:['Contract rate',26100]},
+  out:['Forward rate','Swap points','NPV','Delta spot','DV01 by currency']},
+ swap:{name:'FX Swap',fields:{pair:PAIR,side:['Type',['Buy/Sell','Sell/Buy']],n:N,near:['Near date','2027-01-05','date'],far:['Far date','2027-04-05','date'],kn:['Near rate',25982.5],kf:['Far rate',26100]},
+  out:['Fair near rate','Fair far rate','Swap points','NPV','Implied yield']},
+ irs:{name:'IRS',fields:{ccy:['Currency',CCYS],side:['Direction',['Pay fixed','Receive fixed']],n:['Notional',1000000],start:['Effective date','2027-01-05','date'],tenor:['Tenor',['1Y','2Y','3Y','5Y']],fix:['Fixed rate (%)',4],freq:['Payment frequency',['3M','6M','12M']]},
+  out:['Par rate','Fixed leg PV','Float leg PV','NPV','DV01']},
+ ccs:{name:'CCS',fields:{pair:PAIR,dir:['Direction',['Receive base, pay quote','Pay base, receive quote']],type:['Type (base/quote)',['Fixed/Fixed','Fixed/Float','Float/Fixed','Float/Float']],n:N,fx:['Principal exchange rate',25982.5],start:['Effective date','2027-01-05','date'],tenor:['Tenor',['1Y','2Y','3Y','5Y']],freq:['Payment frequency',['6M','3M','12M']],r1:['Base leg rate/spread (%)',4],r2:['Quote leg rate/spread (%)',5],exch:['Principal exchange',['Initial and final','Final only','None']]},
+  out:[]},
+ opt:{name:'FX Option',fields:{pair:PAIR,cp:['Type',['Call base','Put base']],side:['Direction',['Buy','Sell']],n:N,k:['Strike',25982.5],exp:['Maturity date','2027-03-31','date'],vsrc:['Volatility source',['Surface','Manual']],vol:['Manual volatility (%)',5]},
+  out:['Premium','Delta','Gamma','Vega','Theta','Rho (both currencies)']}
+};
+// ===== 2. MARKET DATA: public snapshot, every value can be overridden =====
+const TEN=['ON','1M','3M','6M','1Y','2Y','3Y','5Y','7Y','10Y'], FT=['ON','1W','1M','2M','3M','6M','9M','1Y'], BT=['ON','1Y','2Y','3Y','5Y','7Y','10Y'], VT=['ON','1M','3M','6M','1Y'];
+const lab=t=>t==='ON'?'O/N':t;
+const YF={'ON':1/365,'1W':7/365,'1M':1/12,'2M':2/12,'3M':.25,'6M':.5,'9M':.75,'1Y':1,'2Y':2,'3Y':3,'5Y':5,'7Y':7,'10Y':10};
+const eur=1.06;
+const SPOT={'USD/VND':[25982.5,'Trading Economics, 30 Dec 2026'],'EUR/USD':[eur,'Babypips recap, 30 Dec 2026'],'USD/JPY':[162.39,'Babypips recap, 30 Dec 2026'],'GBP/USD':[1.2699,'Babypips recap, 30 Dec 2026']};
+const x='Derived: ECB reference (via iban.com) and EUR/USD 1.0600, 30 Dec 2026';
+[['USD/CHF',.921/eur],['AUD/USD',eur/1.637],['NZD/USD',eur/1.9809],['USD/CAD',1.5303/eur],['USD/SEK',11.2325/eur],['USD/NOK',10.6225/eur]].forEach(([p,v])=>SPOT[p]=[+v.toFixed(4),x]);
+const INV='Government yields, Investing.com, 26 Oct 2026';
+const CURVE={ // order follows TEN
+USD:[[4.22,4.31,4.42,4.61,4.74,4.81,4.82,4.82,4.88,4.98],'O/N: SOFR (NY Fed, via FRED), 28 Dec 2026. 1M+: US Treasury par yields (via rateworkbench.com), 18 Dec 2026'],
+VND:[[0.49,9.71,6.93,8.8,3.684,3.789,3.849,4.359,4.46,4.578],'O/N-6M: interbank, nmquan.vn, 29 Dec 2026. 1Y-10Y: government yields, Investing.com, 26 Oct 2026'],
+EUR:[[2.444,'',2.521,2.723,2.957,3.09,3.102,3.182,3.265,3.373],'O/N: €STR, 2 Dec 2026 (via bluegamma.io). 1M+: '+INV+' (Germany)'],
+JPY:[['',1.2,1.243,1.392,1.725,1.912,2.077,2.265,2.626,2.82],INV],
+GBP:[[3.985,3.987,4.182,4.342,4.621,4.937,4.98,5.001,5.167,5.352],'O/N: SONIA, 22 Dec 2026 (via cf.com). 1M+: '+INV],
+CHF:[[-0.036,-.29,-.08,.07,.18,.229,.334,.408,.448,.478],'O/N: SARON, 2 Dec 2026 (via bluegamma.io). 1M+: '+INV],
+AUD:[['','','','',4.953,4.924,4.875,4.89,4.999,5.181],INV],
+NZD:[['',3.12,3.35,3.58,3.33,3.92,'',4.468,4.69,4.97],INV],
+CAD:[['',2.39,2.52,2.72,3.025,3.366,3.405,3.573,3.614,3.831],INV],
+SEK:[['',1.878,2.048,2.189,'',2.712,'',2.947,2.992,3.11],INV],
+NOK:[['','','',4.758,4.877,'',4.786,4.621,'',4.483],INV]};
+const DEF={};
+PAIRS.forEach(p=>DEF['spot|'+p]=SPOT[p][0]);
+CCYS.forEach(c=>TEN.forEach((t,i)=>DEF[`curve|${c}|${t}`]=CURVE[c][0][i]));
+[.535,1.5,23,58,150,316,493,657].forEach((v,i)=>DEF['swap|USD/VND|'+FT[i]]=v);
+CCYS.slice(1).forEach(c=>BT.forEach(t=>DEF[`basis|${c}|${t}`]=0));
+const ATM={'USD/VND':3,'EUR/USD':7,'USD/JPY':10,'GBP/USD':8,'USD/CHF':7.5,'AUD/USD':10,'NZD/USD':10.5,'USD/CAD':5.5,'USD/SEK':10,'USD/NOK':11};
+PAIRS.forEach(p=>VT.forEach(t=>{DEF[`vol|${p}|${t}|ATM`]=ATM[p];DEF[`vol|${p}|${t}|RR25`]=0;DEF[`vol|${p}|${t}|BF25`]=.2}));
+
+let O={};try{O=JSON.parse(localStorage.getItem('md-overrides'))||{}}catch(e){}
+const get=k=>k in O?O[k]:DEF[k];
+const put=(k,v)=>{if(v!==''&&+v===DEF[k])delete O[k];else O[k]=v===''?'':+v};
+const save=()=>{try{localStorage.setItem('md-overrides',JSON.stringify(O))}catch(e){}};
+const META={};let dataNote='Using the built-in snapshot (31 Dec 2026).';
+const note=k=>META[k]?`${META[k].src}${META[k].asof?', '+META[k].asof:''}`:'';
+async function loadData(){
+ const read=async u=>{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
+ const [auto,manual]=await Promise.allSettled([read('data.json'),read('manual.json')]);let updated=null,failed=[];
+ for(const res of [auto,manual]){if(res.status!=='fulfilled')continue;
+  for(const [k,m] of Object.entries(res.value.values||{})){if(k in DEF&&(m.v===''||typeof m.v==='number')){DEF[k]=m.v;META[k]={src:String(m.src||'').replace(/[<>&"]/g,''),asof:String(m.asof||'').replace(/[<>&"]/g,'')}}}
+  updated=updated||res.value.updated;failed.push(...Object.entries(res.value.status||{}).filter(([,v])=>!v.startsWith('ok')).map(([n])=>n))}
+ if(updated)dataNote=`Data last updated ${updated}.`+(failed.length?` Not refreshed: ${failed.join(', ')}.`:'');
+ $('data-note').textContent=dataNote;show()}
+const num=k=>{const v=get(k);return v===''||v===undefined?null:+v};
+
+// ===== 3. CURVE ENGINE (simplified: annual coupons, linear interpolation) =====
+const lerp=(P,t)=>{if(!P.length)return null;if(t<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(t<=P[i][0]){const[a,b]=P[i-1],[c,d]=P[i];return b+(d-b)*(t-a)/(c-a)}return P[P.length-1][1]};
+function curve(c){
+ const P=TEN.map(t=>[YF[t],num(`curve|${c}|${t}`)]).filter(q=>q[1]!==null).map(([t,r])=>[t,r/100]);
+ if(!P.length)return null;
+ const L=[[0,1]];let sum=0;
+ for(let n=1;n<=10;n++){const r=lerp(P,n),df=n===1?1/(1+r):(1-r*sum)/(1+r);sum+=df;L.push([n,df])}
+ const df=t=>{if(t<=1)return 1/(1+lerp(P,t)*t);const i=Math.min(Math.floor(t),9),a=L[i][1],b=L[i+1][1];return a*Math.pow(b/a,t-i)};
+ return{df,zero:t=>-Math.log(df(t))/t,first:P[0][0]}}
+
+// ===== 4. UI =====
+const $=i=>document.getElementById(i);
+const field=(p,k,[label,v,type])=>{const id=p+'-'+k;
+ const c=Array.isArray(v)?`<select id="${id}">${v.map(o=>`<option>${o}</option>`).join('')}</select>`
+ :`<input id="${id}" type="${type||'number'}" step="any" value="${v}">`;
+ return `<label>${label}${c}</label>`};
+const cell=k=>`<input data-k="${k}" aria-label="${k.replace(/\|/g,' ')}" type="number" step="any" value="${get(k)??''}" class="${k in O?'ed':''}">`;
+const table=(h,rows)=>`<table><tr>${h.map(t=>`<th>${t}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+const card=(title,body)=>`<div class="card" style="margin-bottom:14px"><h2>${title}</h2>${body}</div>`;
+const pick={ccy:'USD',pair:'USD/VND'};
+const chooser=(id,list)=>`<label style="justify-content:flex-start">${id==='ccy'?'Currency':'Pair'}<select data-pick="${id}">${list.map(o=>`<option ${o===pick[id]?'selected':''}>${o}</option>`).join('')}</select></label>`;
+const f=(v,d)=>v===null||!isFinite(v)?'—':v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const chartW=id=>Math.max(($(id)?.clientWidth||700),280);
+function chart(c){const cv=curve(c);if(!cv)return '<div class="mut">No rates entered.</div>';
+ const pts=TEN.filter(t=>YF[t]>=cv.first).map(t=>[t,YF[t],cv.zero(YF[t])*100]),ys=pts.map(p=>p[2]);
+ const lo=Math.min(...ys)-.25,hi=Math.max(...ys)+.25,W=chartW('md-body')-30,step=(W-90)/Math.max(pts.length-1,1),X=i=>64+i*step,Y=v=>190-(v-lo)/(hi-lo)*170,every=step<40?2:1;
+ return `<svg width="${W}" height="224" viewBox="0 0 ${W} 224" role="img" aria-label="${c} zero curve">${[0,.5,1].map(q=>{const v=lo+(hi-lo)*q;return `<line x1="64" x2="${W-26}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="56" y="${Y(v)+5}" text-anchor="end">${v.toFixed(2)}%</text>`}).join('')}<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${pts.map((p,i)=>X(i)+','+Y(p[2])).join(' ')}"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p[2])}" r="3.5" fill="var(--acc)"><title>${lab(p[0])}: ${p[2].toFixed(3)}%</title></circle>${i%every?'':`<text x="${X(i)}" y="216" text-anchor="middle">${lab(p[0])}</text>`}`).join('')}</svg>`}
+
+const SUB={
+ spot:['Spot',()=>card('Spot rates',table(['Pair','Spot','Source and date'],PAIRS.map(p=>[p,cell('spot|'+p),`<span class="mut">${('spot|'+p) in O?'Manual input':note('spot|'+p)||SPOT[p][1]}</span>`])))],
+ curve:['Zero curves',()=>{const c=pick.ccy,cv=curve(c);return card('Market rates (%)',chooser('ccy',CCYS)+`<div class="mut">Blank tenors are interpolated. Built-in snapshot: ${CURVE[c][1]}.</div>`+table(['Tenor','Input rate (%)','Zero rate (%, cont.)','Discount factor','Source and date'],TEN.map(t=>{const ok=cv&&YF[t]>=cv.first;return[lab(t),cell(`curve|${c}|${t}`),ok?f(cv.zero(YF[t])*100,3):'—',ok?f(cv.df(YF[t]),6):'—',`<span class="mut">${(`curve|${c}|${t}` in O)?'Manual input':note(`curve|${c}|${t}`)||(get(`curve|${c}|${t}`)===''?'':'Snapshot')}</span>`]})))+card(c+' zero curve',chart(c)+'<div class="mut">Simplified bootstrap: government par yields (or interbank rates) as a proxy, annual coupons. Not an OIS curve.</div>')}],
+ swap:['Swap points',()=>{const p=pick.pair,[b,q]=p.split('/'),S=num('spot|'+p),B=curve(b),Q=curve(q),vnd=p==='USD/VND';
+  const rows=FT.map(t=>{const T=YF[t],cip=S&&B&&Q?S*(B.df(T)/Q.df(T)-1):null,d=p.includes('JPY')||vnd?2:5;
+   if(!vnd)return[lab(t),f(cip,d),cip===null||t==='ON'?'—':f(S+cip,p.includes('JPY')?3:5)];
+   const m=num(`swap|${p}|${t}`),has=m!==null&&S&&B;
+   return[lab(t),cell(`swap|${p}|${t}`),has&&t!=='ON'?f(S+m,1):'—',f(cip,1),has?f((1/(B.df(T)*S/(S+m))-1)/T*100,2):'—']});
+  return card('Swap points',chooser('pair',PAIRS)+'<div class="mut">O/N is a pre-spot swap, so no spot-based outright is shown.</div>'+(vnd?'<div class="mut">Market points: '+(note('swap|USD/VND|3M')||'Investing.com mid, 2026-10-23')+'. CIP points come from the two curves.</div>'+table(['Tenor','Market points','Outright','CIP points','Implied VND rate (%)'],rows):'<div class="mut">No market points loaded for this pair: theoretical values from covered interest parity, in price units.</div>'+table(['Tenor','CIP points','CIP forward'],rows)))}],
+ basis:['Basis spread',()=>card('Cross-currency basis against USD (bp)','<div class="mut">No public source loaded. All values start at 0; enter your own quotes.</div>'+table(['Currency',...BT.map(lab)],CCYS.slice(1).map(c=>[c,...BT.map(t=>cell(`basis|${c}|${t}`))])))],
+ vol:['Volatility surface',()=>card('Volatility (%)',chooser('pair',PAIRS)+'<div class="tag">Illustrative placeholders, not market data. Enter your own quotes.</div>'+table(['Tenor','ATM','25Δ Risk reversal','25Δ Butterfly','25Δ Call vol','25Δ Put vol'],VT.map(t=>{const k=`vol|${pick.pair}|${t}|`,a=num(k+'ATM'),r=num(k+'RR25'),b=num(k+'BF25'),ok=a!==null&&r!==null&&b!==null;return[lab(t),cell(k+'ATM'),cell(k+'RR25'),cell(k+'BF25'),ok?f(a+b+r/2,2):'—',ok?f(a+b-r/2,2):'—']})))]
+};
+let sub='spot',msg='';
+function renderMD(){
+ $('md-body').innerHTML=SUB[sub][1]()+card('Manual input',`<div class="mut">Edit any cell, or paste lines as key,value. Edited cells are outlined and saved in this browser. Keys look like the ones below.</div><textarea id="csv" rows="6" spellcheck="false">${Object.keys(DEF).filter(k=>k.startsWith(sub+'|')&&(sub!=='curve'||k.split('|')[1]===pick.ccy)&&(!['swap','vol'].includes(sub)||k.split('|')[1]===pick.pair)).map(k=>k+','+(get(k)??'')).join('\n')}</textarea><div class="bar"><button id="apply">Apply pasted values</button><button id="reset">Reset all to snapshot</button><span class="mut" role="status">${msg}</span></div>`);msg='';
+ document.querySelectorAll('#subnav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===sub))}
+const market=`<div class="grid"><div class="card"><h2>General</h2>${field('md','date',['Valuation date','2026-12-31','date'])}${field('md','vndc',['USD/VND discounting',['Implied from swap points','VND rate curve']])}<div class="mut"><span id="data-note"></span> Check the date next to each value.</div><div class="bar"><button id="refresh">Reload latest data</button></div><div class="mut">USD/VND spot: <a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>.</div></div></div>
+<nav class="sub" id="subnav" role="tablist">${Object.entries(SUB).map(([k,v])=>`<button role="tab" data-s="${k}">${v[0]}</button>`).join('')}</nav><div id="md-body"></div>`;
+const HELP={fwd:'Covered interest parity: F = S × DF base / DF quote. NPV = ±N × (F − K) × DF quote.',swap:'Two forwards in opposite directions (near and far).',irs:'Single curve: float coupons are the forward rates of the same curve used for discounting. Fixed and float share one payment frequency.',ccs:'Float coupons are projected on each currency rate curve; all flows are discounted on the FX curve (USD/VND swap points, or rate curve plus basis).',opt:'Garman–Kohlhagen. Surface mode: quadratic smile in delta from ATM, 25Δ risk reversal and butterfly. European exercise.'};
+const view=(p,c)=>`<div class="grid"><div class="card"><h2>${c.name}: trade details</h2>${Object.entries(c.fields).map(([k,f])=>field(p,k,f)).join('')}<div class="bar"><button data-fair="${p}">${p==='opt'?'Set strike to forward':p==='irs'||p==='ccs'?'Set to par rate':'Set to fair rate'}</button></div><div class="mut">${HELP[p]}</div></div>
+<div class="card"><h2>Results</h2><div id="${p}-out"></div></div></div>
+<div class="card" style="margin-bottom:14px"><h2>Cashflows</h2><div id="${p}-cf"></div></div>
+<div class="card" style="margin-bottom:14px"><h2>Charts & scenarios</h2><div id="${p}-ch"></div></div>`;
+
+// ===== 4b. DATES =====
+const DAY=864e5, D=s=>new Date(s+'T00:00:00Z'), iso=d=>d.toISOString().slice(0,10), yf=(a,b)=>(b-a)/DAY/365;
+const isBD=d=>{const w=d.getUTCDay(),md=iso(d).slice(5);return w!==0&&w!==6&&md!=='01-01'&&md!=='12-25'};
+const addBD=(d,n)=>{let x=new Date(+d);while(n>0){x=new Date(+x+DAY);if(isBD(x))n--}return x};
+const modF=d=>{let x=new Date(+d);while(!isBD(x))x=new Date(+x+DAY);if(x.getUTCMonth()!==d.getUTCMonth()){x=new Date(+d);while(!isBD(x))x=new Date(+x-DAY)}return x};
+const addM=(d,m)=>{const x=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+m,1)),last=new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate();x.setUTCDate(Math.min(d.getUTCDate(),last));return x};
+const A360=['USD','EUR','JPY','CHF','SEK','NOK'], accr=(c,a,b)=>(b-a)/DAY/(A360.includes(c)?360:365);
+const spotDate=(V,p)=>addBD(V,p==='USD/CAD'?1:2);
+function need(ok,msg){if(!ok)throw new Error(msg)}
+
+// ===== 5. MARKET ENVIRONMENT (bump = {spot: factor, rate:{ccy: shift}, vol: shift, days}) =====
+function env(pair,bump={}){
+ const val=D($('md-date').value);need(!isNaN(val),'Enter a valuation date.');
+ const V=new Date(+val+(bump.days||0)*DAY),[b,q]=pair?pair.split('/'):[];
+ const sh=c=>(bump.rate&&bump.rate[c])||0, cache={};
+ const rc=c=>{if(!(c in cache))cache[c]=curve(c);need(cache[c],`No ${c} rates in Market Data.`);return cache[c]};
+ const P=(c,t)=>t<=0?1:rc(c).df(t)*Math.exp(-sh(c)*t);            // rate (projection) curve
+ const E={V,b,q,P};
+ if(!pair)return E;
+ const S0=num('spot|'+pair);need(S0>0,`No spot rate for ${pair}.`);
+ E.sd=spotDate(V,pair);const ts=yf(V,E.sd);
+ const pts=[[0,0],...FT.slice(1).map(t=>[YF[t],num(`swap|${pair}|${t}`)]).filter(x=>x[1]!==null)];
+ E.implied=pair==='USD/VND'&&$('md-vndc').value.startsWith('Implied')&&pts.length>1;
+ const basis=(c,t)=>{const B=BT.map(k=>[YF[k],num(`basis|${c}|${k}`)]).filter(x=>x[1]!==null);return B.length?lerp(B,t)/1e4:0};
+ E.DF=(c,t)=>{ // FX discount curve
+  if(t<=0)return 1;
+  if(c==='VND'&&E.implied){const U=x=>rc('USD').df(x),Vn=x=>rc('VND').df(x),L=pts[pts.length-1][0];
+   const imp=x=>Vn(ts)*U(x)/U(ts)*S0/(S0+lerp(pts,x-ts));
+   const d=t<=ts?Vn(t):t-ts<=L?imp(t):imp(ts+L)*Vn(t)/Vn(ts+L);return d*Math.exp(-sh(c)*t)}
+  return P(c,t)*(c==='USD'?1:Math.exp(-basis(c,t)*t))};
+ E.S=S0*(bump.spot||1);
+ E.fwd=d=>{const t=yf(V,d);return E.S*(E.DF(b,t)/E.DF(b,ts))/(E.DF(q,t)/E.DF(q,ts))};
+ E.S0=E.S*E.DF(q,ts)/E.DF(b,ts);                                     // value-today rate
+ E.toUSD=x=>q==='USD'?x:x/E.S0;
+ return E}
+
+// ===== 6. PRICERS =====
+const dp=p=>p==='USD/VND'?1:p&&p.endsWith('JPY')?3:5;
+const money=(v,c)=>f(v,c==='VND'||c==='JPY'?0:2)+' '+c;
+const npvRows=(E,v)=>[['NPV ('+E.q+')',money(v,E.q)],...(E.q==='USD'?[]:[['NPV (USD)',money(E.toUSD(v),'USD')]])];
+const dv01=(price,ccys)=>{const v=price({});return ccys.map(c=>[`DV01 ${c} (+1bp)`,price({rate:{[c]:1e-4}})-v])};
+const S5=[-.05,-.02,0,.02,.05], grid=Array.from({length:41},(_,i)=>-.1+i*.005);
+const spotScen=(price,S,unit,p)=>({title:`NPV vs spot (${unit})`,xlab:'Spot',x:grid.map(m=>S*(1+m)),xd:p.endsWith('JPY')?2:p==='USD/VND'?0:4,series:[['NPV',grid.map(m=>price({spot:1+m}))]],
+ table:[['Spot shock','Spot','NPV ('+unit+')'],...S5.map(m=>[(m>0?'+':'')+m*100+'%',f(S*(1+m),dp(p)),money(price({spot:1+m}),unit)])]});
+
+const PRICE={
+fwd(I){const sg=I.side==='Buy base'?1:-1,N=+I.n,K=+I.k,T=D(I.value);
+ const run=bp=>{const E=env(I.pair,bp);need(T>E.V,'Maturity date must be after the valuation date.');const F=E.fwd(T),df=E.DF(E.q,yf(E.V,T));return{E,F,df,v:sg*N*(F-K)*df}};
+ const{E,F,df,v}=run({}),price=bp=>run(bp).v,d=dp(I.pair);
+ const delta=(price({spot:1.0001})-price({spot:.9999}))/(2e-4*E.S);
+ return{rows:[['Spot date',iso(E.sd)],['Forward rate',f(F,d)],['Swap points (price units)',f(F-E.S,d)],['Discount factor '+E.q,f(df,6)],...npvRows(E,v),['Delta ('+E.b+')',money(delta,E.b)],...dv01(price,[E.b,E.q]).map(([l,x])=>[l,money(x,E.q)])],
+  cf:[['Pay date','Currency','Amount','Discount factor','PV'],...[[E.b,sg*N],[E.q,-sg*N*K]].map(([c,a])=>{const x=E.DF(c,yf(E.V,T));return[iso(T),c,money(a,c),f(x,6),money(a*x,c)]})],
+  chart:spotScen(price,E.S,E.q,I.pair),fair:{k:+F.toFixed(d)},implied:E.implied}},
+swap(I){const sg=I.side==='Buy/Sell'?1:-1,N=+I.n,Kn=+I.kn,Kf=+I.kf,Tn=D(I.near),Tf=D(I.far);
+ const run=bp=>{const E=env(I.pair,bp);need(Tn>=E.V,'Near date is before the valuation date.');need(Tf>Tn,'Far date must be after near date.');
+  const Fn=E.fwd(Tn),Ff=E.fwd(Tf);return{E,Fn,Ff,v:sg*N*((Fn-Kn)*E.DF(E.q,yf(E.V,Tn))-(Ff-Kf)*E.DF(E.q,yf(E.V,Tf)))}};
+ const{E,Fn,Ff,v}=run({}),price=bp=>run(bp).v,d=dp(I.pair);
+ const tau=accr(E.q,Tn,Tf),taub=accr(E.b,Tn,Tf),rb=(E.DF(E.b,yf(E.V,Tn))/E.DF(E.b,yf(E.V,Tf))-1)/taub,iy=(Ff/Fn*(1+rb*taub)-1)/tau;
+ const leg=(T,s,K)=>[[E.b,s*N],[E.q,-s*N*K]].map(([c,a])=>{const x=E.DF(c,yf(E.V,T));return[iso(T),c,money(a,c),f(x,6),money(a*x,c)]});
+ return{rows:[['Fair near rate',f(Fn,d)],['Fair far rate',f(Ff,d)],['Fair swap points',f(Ff-Fn,d)],['Contract swap points',f(Kf-Kn,d)],...npvRows(E,v),[`Implied ${E.q} rate (${E.b} at ${f(rb*100,2)}%)`,f(iy*100,3)+'%'],...dv01(price,[E.b,E.q]).map(([l,x])=>[l,money(x,E.q)])],
+  cf:[['Pay date','Currency','Amount','Discount factor','PV'],...leg(Tn,sg,Kn),...leg(Tf,-sg,Kf)],chart:spotScen(price,E.S,E.q,I.pair),fair:{kn:+Fn.toFixed(d),kf:+Ff.toFixed(d)},implied:E.implied}},
+irs(I){const c=I.ccy,sg=I.side==='Pay fixed'?1:-1,N=+I.n,R=+I.fix/100,m=parseInt(I.freq),yrs=parseInt(I.tenor),st=D(I.start);
+ const run=bp=>{const E=env(null,bp);need(st>=E.V,'Effective date is before the valuation date (past fixings are not supported).');
+  let prev=modF(st),fix=0,flt=0,ann=0;const cf=[];
+  for(let i=1;i<=yrs*12/m;i++){const end=modF(addM(st,m*i)),tau=accr(c,prev,end),ps=E.P(c,yf(E.V,prev)),pe=E.P(c,yf(E.V,end)),fr=(ps/pe-1)/tau;
+   const a=N*R*tau,b=N*fr*tau;fix+=a*pe;flt+=b*pe;ann+=N*tau*pe;cf.push([iso(end),f(tau,4),f(fr*100,3)+'%',money(-sg*a,c),money(sg*b,c),f(pe,6),money(sg*(b-a)*pe,c)]);prev=end}
+  return{fix,flt,par:flt/ann,cf,v:sg*(flt-fix)}};
+ const r=run({}),price=bp=>run(bp).v,sh=Array.from({length:41},(_,i)=>(i-20)*10);
+ return{rows:[['Par rate',f(r.par*100,4)+'%'],['Fixed leg PV',money(r.fix,c)],['Float leg PV',money(r.flt,c)],['NPV',money(r.v,c)],['DV01 (+1bp)',money(price({rate:{[c]:1e-4}})-r.v,c)]],
+  cf:[['Pay date','Accrual','Forward rate','Fixed flow','Float flow','DF','Net PV'],...r.cf],
+  chart:{title:`NPV vs parallel rate shift (${c})`,xlab:'Shift (bp)',x:sh,xd:0,series:[['NPV',sh.map(s=>price({rate:{[c]:s/1e4}}))]],table:[['Rate shock','NPV'],...[-100,-50,0,50,100].map(s=>[(s>0?'+':'')+s+'bp',money(price({rate:{[c]:s/1e4}}),c)])]},fair:{fix:+(r.par*100).toFixed(6)}}},
+ccs(I){const sg=I.dir.startsWith('Receive')?1:-1,N=+I.n,X=+I.fx,Nq=N*X,m=parseInt(I.freq),yrs=parseInt(I.tenor),st=D(I.start),[t1,t2]=I.type.split('/'),r1=+I.r1/100,r2=+I.r2/100;
+ const run=bp=>{const E=env(I.pair,bp);need(st>=E.V,'Effective date is before the valuation date.');
+  const dates=[modF(st)];for(let i=1;i<=yrs*12/m;i++)dates.push(modF(addM(st,m*i)));
+  const leg=(c,Nl,type,r)=>{let pv=0,pv0=0,ann=0;const flows=[];
+   const add=(d,label,amt,rate)=>{const x=E.DF(c,yf(E.V,d));pv+=amt*x;pv0+=amt*x;flows.push([d,label,rate,amt,x])};
+   if(I.exch==='Initial and final')add(dates[0],'Principal',-Nl,'');
+   for(let i=1;i<dates.length;i++){const a=dates[i-1],d=dates[i],tau=accr(c,a,d),x=E.DF(c,yf(E.V,d));
+    const base=type==='Float'?(E.P(c,yf(E.V,a))/E.P(c,yf(E.V,d))-1)/tau:0,rate=base+r;
+    pv+=Nl*rate*tau*x;pv0+=Nl*base*tau*x;ann+=Nl*tau*x;flows.push([d,'Coupon',f(rate*100,3)+'%',Nl*rate*tau,x])}
+   if(I.exch!=='None')add(dates[dates.length-1],'Principal',Nl,'');
+   return{pv,pv0,ann,flows,c}};
+  const B=leg(E.b,N,t1,r1),Q=leg(E.q,Nq,t2,r2);
+  return{E,B,Q,v:sg*(B.pv*E.S0-Q.pv),par:(B.pv*E.S0-Q.pv0)/Q.ann}};
+ const{E,B,Q,v,par}=run({}),price=bp=>run(bp).v;
+ const rows=(L,s,n)=>L.flows.map(([d,l,rate,a,x])=>[n,iso(d),l,rate,money(s*a,L.c),f(x,6),money(s*a*x,L.c)]);
+ return{rows:[[`Par ${t2==='Float'?'spread':'rate'} on ${E.q} leg`,t2==='Float'?f(par*1e4,2)+' bp':f(par*100,4)+'%'],[E.b+' notional',money(N,E.b)],[E.q+' notional',money(Nq,E.q)],['Base leg PV',money(B.pv,E.b)],['Quote leg PV',money(Q.pv,E.q)],...npvRows(E,v),['FX delta ('+E.b+')',money(sg*B.pv,E.b)],...dv01(price,[E.b,E.q]).map(([l,x])=>[l,money(x,E.q)])],
+  cf:[['Leg','Pay date','Type','Rate','Flow','DF','PV'],...rows(B,sg,E.b),...rows(Q,-sg,E.q)],chart:spotScen(price,E.S,E.q,I.pair),fair:{r2:+(par*100).toFixed(6)},implied:E.implied}},
+opt(I){const w=I.cp==='Call base'?1:-1,sg=I.side==='Buy'?1:-1,N=+I.n,K=+I.k,X=D(I.exp);need(K>0,'Strike must be positive.');
+ const run=(bp,type=w,strike=K)=>{const E=env(I.pair,bp);need(X>E.V,'Expiry date must be after the valuation date.');
+  const del=spotDate(X,I.pair),T=yf(E.V,X),F=E.fwd(del),df=E.DF(E.q,yf(E.V,del));
+  let vol,x=.5;
+  if(I.vsrc==='Manual'){vol=+I.vol/100}else{
+   const at=k=>{const P=VT.map(t=>[YF[t],num(`vol|${I.pair}|${t}|${k}`)]).filter(a=>a[1]!==null);need(P.length,'No volatility surface for '+I.pair+'.');return lerp(P,T)/100};
+   const atm=at('ATM'),rr=at('RR25'),bf=at('BF25');vol=atm;
+   for(let i=0;i<30;i++){x=Math.min(.95,Math.max(.05,cdf((Math.log(F/strike)+vol*vol*T/2)/(vol*Math.sqrt(T)))));vol=atm-2*rr*(x-.5)+16*bf*(x-.5)**2}}
+  vol+=bp.vol||0;need(vol>0,'Volatility must be positive.');
+  const d1=(Math.log(F/strike)+vol*vol*T/2)/(vol*Math.sqrt(T)),d2=d1-vol*Math.sqrt(T);
+  const unit=df*type*(F*cdf(type*d1)-strike*cdf(type*d2));
+  return{E,F,T,vol,df,del,unit,v:sg*N*unit}};
+ const r=run({}),{E}=r,price=bp=>run(bp).v,h=1e-3;
+ const up=price({spot:1+h}),dn=price({spot:1-h}),prem=N*r.unit,pdate=E.sd;
+ const xs=grid.map(m=>E.S*(1+m)),paid=sg*prem/E.DF(E.q,yf(E.V,pdate));
+ return{rows:[['Forward rate',f(r.F,dp(I.pair))],['Time to expiry (years)',f(r.T,4)],['Volatility used',f(r.vol*100,3)+'%'],['Premium ('+E.q+')',money(prem,E.q)],['Premium (% of notional)',f(r.unit/E.S0*100,4)+'%'],...(E.q==='USD'?[]:[['Premium (USD)',money(E.toUSD(prem),'USD')]]),['Position value',money(r.v,E.q)],
+   ['Delta ('+E.b+')',money((up-dn)/(2*h*E.S),E.b)],['Gamma ('+E.b+' per 1% spot)',money((up-2*r.v+dn)/(h*h*E.S)*.01,E.b)],['Vega (+1 vol point)',money(price({vol:.01})-r.v,E.q)],['Theta (1 day)',r.T>1/365?money(price({days:1})-r.v,E.q):'—'],
+   ...dv01(price,[E.b,E.q]).map(([l,x])=>[l.replace('DV01','Rho'),money(x,E.q)])],
+  cf:[['Date','Event','Amount'],[iso(pdate),'Premium',money(-sg*prem/E.DF(E.q,yf(E.V,pdate)),E.q)],[iso(X),'Expiry','Exercise decision'],[iso(r.del),'Delivery if exercised',`${money(sg*w*N,E.b)} vs ${money(-sg*w*N*K,E.q)}`]],
+  chart:{title:`P&L vs spot (${E.q})`,xlab:'Spot',x:xs,xd:I.pair.endsWith('JPY')?2:I.pair==='USD/VND'?0:4,series:[['At expiry, net of premium',xs.map(s=>sg*N*Math.max(w*(s-K),0)-paid)],['Today, net of premium',grid.map(m=>price({spot:1+m})-r.v)]],
+   table:[['Spot shock','Spot','Position value'],...S5.map(m=>[(m>0?'+':'')+m*100+'%',f(E.S*(1+m),dp(I.pair)),money(price({spot:1+m}),E.q)])]},fair:{k:+r.F.toFixed(dp(I.pair))},implied:E.implied}}
+};
+function cdf(x){const t=1/(1+.2316419*Math.abs(x)),p=Math.exp(-x*x/2)/Math.sqrt(2*Math.PI)*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return x>0?1-p:p}
+
+// ===== 7. RESULTS =====
+function plot(c,W){const H=260,all=c.series.flatMap(s=>s[1]);let lo=Math.min(0,...all),hi=Math.max(0,...all);if(hi-lo<1e-9){hi+=1;lo-=1}
+ const x0=c.x[0],x1=c.x[c.x.length-1],X=v=>80+(v-x0)/(x1-x0)*(W-120),Y=v=>12+(hi-v)/(hi-lo)*(H-70),ticks=W<520?[0,.5,1]:[0,.25,.5,.75,1],col=['var(--acc)','var(--warn)'];
+ return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${c.title}">${[lo,0,hi].filter((v,i,a)=>i!==1||(Math.min(Math.abs(v-a[0]),Math.abs(a[2]-v))>(hi-lo)*.08)).map(v=>`<line x1="80" x2="${W-40}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="74" y="${Y(v)+4}" text-anchor="end">${Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(v)}</text>`).join('')}${c.series.map((s,i)=>`<polyline fill="none" stroke="${col[i]}" stroke-width="2.5" points="${s[1].map((v,j)=>X(c.x[j])+','+Y(v)).join(' ')}"/>`).join('')}${ticks.map(q=>`<text x="${X(x0+(x1-x0)*q)}" y="${H-32}" text-anchor="middle">${f(x0+(x1-x0)*q,c.xd)}</text>`).join('')}<text x="${W/2}" y="${H-8}" text-anchor="middle">${c.xlab}</text></svg>${c.series.length>1?`<div class="legend mut">${c.series.map((s,i)=>`<span><b style="color:${col[i]}">━</b> ${s[0]}</span>`).join('')}</div>`:''}`}
+const lastFair={};
+function price(p){const I={};Object.keys(PRODUCTS[p].fields).forEach(k=>I[k]=$(p+'-'+k).value);
+ const set=(s,h)=>$(p+'-'+s).innerHTML=h;
+ try{need(+I.n>0,'Notional must be positive.');const r=PRICE[p](I);lastFair[p]=r.fair;
+  set('out',`<table>${r.rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</table>`+(r.implied?'<div class="mut">VND discounting implied from USD/VND swap points.</div>':''));
+  set('cf',table(r.cf[0],r.cf.slice(1)));
+  set('ch',`<div class="mut">${r.chart.title}</div>`+plot(r.chart,chartW(p+'-ch'))+table(r.chart.table[0],r.chart.table.slice(1)));
+ }catch(e){lastFair[p]=null;set('out',`<div class="tag" role="alert">${e.message}</div>`);set('cf','');set('ch','')}}
+
+const TABS=[['md','Market Data'],...Object.entries(PRODUCTS).map(([k,c])=>[k,c.name])];
+$('nav').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-t="${k}">${n}</button>`).join('');
+$('main').innerHTML=TABS.map(([k])=>`<section id="tab-${k}" hidden>${k==='md'?market:view(k,PRODUCTS[k])}</section>`).join('');
+function show(){let[t,s]=location.hash.slice(1).split('-');if(!TABS.some(x=>x[0]===t))t='md';if(SUB[s])sub=s;
+ TABS.forEach(([k])=>$('tab-'+k).hidden=k!==t);
+ document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+ if(t==='md')renderMD();else price(t)}
+$('nav').onclick=e=>{const t=e.target.dataset.t;if(t){location.hash=t==='md'?'md-'+sub:t;show()}};
+addEventListener('hashchange',show);
+$('main').addEventListener('click',e=>{const d=e.target.dataset;
+ if(d.fair){const p=d.fair;price(p);Object.entries(lastFair[p]||{}).forEach(([k,v])=>$(p+'-'+k).value=v);price(p)}
+ else if(d.s){sub=d.s;location.hash='md-'+sub;renderMD()}
+ else if(e.target.id==='refresh')loadData();
+ else if(e.target.id==='reset'){O={};save();msg='Reset to snapshot.';renderMD()}
+ else if(e.target.id==='apply'){let n=0,bad=0;$('csv').value.split('\n').filter(l=>l.trim()).forEach(l=>{const i=l.lastIndexOf(','),k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(i>0&&k in DEF&&(v===''||isFinite(+v))){put(k,v);n++}else bad++});save();msg=`${n} lines applied`+(bad?`, ${bad} not recognised`:'');renderMD()}});
+$('main').addEventListener('change',e=>{const d=e.target.dataset;
+ if(d.k){put(d.k,e.target.value);save();setTimeout(renderMD,0)}
+ else if(d.pick){pick[d.pick]=e.target.value;renderMD()}
+ else if(/-pair$/.test(e.target.id)){const p=e.target.id.split('-')[0],S=num('spot|'+e.target.value);
+  ['k','kn','kf','fx'].forEach(k=>{if($(p+'-'+k))$(p+'-'+k).value=S??''})}
+ if(e.target.id==='ccs-type')e.target.value.split('/').forEach((t,i)=>$('ccs-r'+(i+1)).value=t==='Float'?0:4+i);
+ if(e.target.id.startsWith('md-'))return;
+ const p=(e.target.id||'').split('-')[0];if(PRODUCTS[p])price(p)});
+(()=>{const n=new Date(),V=D(new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10)),sd=spotDate(V,'USD/VND'),m3=modF(addM(sd,3));
+ const set=(i,d)=>$(i).value=iso(d);set('md-date',V);set('fwd-value',m3);set('swap-near',sd);set('swap-far',m3);set('irs-start',sd);set('ccs-start',sd);set('opt-exp',modF(addM(V,3)))})();
+$('data-note').textContent=dataNote;show();
+let rz,lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(innerWidth!==lastW){lastW=innerWidth;show()}},200)});
+
+// keep entered values when the page is updated
+const inputs=()=>[...document.querySelectorAll('input[id]:not([data-k]),select[id]')];
+window.claude?.hot?.snapshot(()=>Object.fromEntries(inputs().map(e=>[e.id,e.value])));
+const restore=d=>{inputs().forEach(e=>{if(d&&e.id in d&&(e.tagName!=='SELECT'||[...e.options].some(o=>o.value===d[e.id])))e.value=d[e.id]});show()};
+window.claude?.hot?.ready?window.claude.hot.ready(restore):restore(window.claude?.hot?.data);
+loadData();
+</script>
+</body>
+</html>
