@@ -1,1 +1,358 @@
-{"updated": null, "status": {}, "values": {}}
+{
+ "updated": "2026-12-31 03:11 UTC",
+ "status": {
+  "ECB reference rates": "ok (9 values)",
+  "ExchangeRate-API": "ok (1 values)",
+  "US Treasury par yields": "ok (9 values)",
+  "New York Fed SOFR": "ok (1 values)",
+  "ECB Data Portal": "ok (9 values)",
+  "Bank of Canada": "ok (10 values)",
+  "Japan Ministry of Finance": "ok (6 values)",
+  "Bank of England": "ok (3 values)",
+  "Reserve Bank of Australia": "ok (5 values)",
+  "Sveriges Riksbank": "ok (8 values)",
+  "Norges Bank": "ok (7 values)"
+ },
+ "values": {
+  "curve|AUD|10Y": {
+   "v": 4.823,
+   "asof": "2026-12-23",
+   "src": "Reserve Bank of Australia"
+  },
+  "curve|AUD|2Y": {
+   "v": 4.583,
+   "asof": "2026-12-23",
+   "src": "Reserve Bank of Australia"
+  },
+  "curve|AUD|3Y": {
+   "v": 4.461,
+   "asof": "2026-12-23",
+   "src": "Reserve Bank of Australia"
+  },
+  "curve|AUD|5Y": {
+   "v": 4.49,
+   "asof": "2026-12-23",
+   "src": "Reserve Bank of Australia"
+  },
+  "curve|AUD|ON": {
+   "v": 4.85,
+   "asof": "2026-12-30",
+   "src": "Reserve Bank of Australia"
+  },
+  "curve|CAD|10Y": {
+   "v": 3.74,
+   "asof": "2026-12-29",
+   "src": "Bank of Canada"
+  },
+  "curve|CAD|1M": {
+   "v": 2.72,
+   "asof": "2026-12-23",
+   "src": "Bank of Canada"
+  },
+  "curve|CAD|1Y": {
+   "v": 3.12,
+   "asof": "2026-12-23",
+   "src": "Bank of Canada"
+  },
+  "curve|CAD|2Y": {
+   "v": 3.27,
+   "asof": "2026-12-29",
+   "src": "Bank of Canada"
+  },
+  "curve|CAD|3M": {
+   "v": 2.81,
+   "asof": "2026-12-23",
+   "src": "Bank of Canada"
+  },
+  "curve|CAD|3Y": {
+   "v": 3.34,
+   "asof": "2026-12-29",
+   "src": "Bank of Canada"
+  },
+  "curve|CAD|5Y": {
+   "v": 3.43,
+   "asof": "2026-12-29",
+   "src": "Bank of Canada"
+  },
+  "curve|CAD|6M": {
+   "v": 2.92,
+   "asof": "2026-12-23",
+   "src": "Bank of Canada"
+  },
+  "curve|CAD|7Y": {
+   "v": 3.54,
+   "asof": "2026-12-29",
+   "src": "Bank of Canada"
+  },
+  "curve|CAD|ON": {
+   "v": 2.83,
+   "asof": "2026-12-29",
+   "src": "Bank of Canada"
+  },
+  "curve|EUR|10Y": {
+   "v": 3.3092,
+   "asof": "2026-12-29",
+   "src": "ECB Data Portal"
+  },
+  "curve|EUR|1Y": {
+   "v": 2.9945,
+   "asof": "2026-12-29",
+   "src": "ECB Data Portal"
+  },
+  "curve|EUR|2Y": {
+   "v": 3.0252,
+   "asof": "2026-12-29",
+   "src": "ECB Data Portal"
+  },
+  "curve|EUR|3M": {
+   "v": 2.8182,
+   "asof": "2026-12-29",
+   "src": "ECB Data Portal"
+  },
+  "curve|EUR|3Y": {
+   "v": 3.0172,
+   "asof": "2026-12-29",
+   "src": "ECB Data Portal"
+  },
+  "curve|EUR|5Y": {
+   "v": 3.0552,
+   "asof": "2026-12-29",
+   "src": "ECB Data Portal"
+  },
+  "curve|EUR|6M": {
+   "v": 2.9053,
+   "asof": "2026-12-29",
+   "src": "ECB Data Portal"
+  },
+  "curve|EUR|7Y": {
+   "v": 3.1505,
+   "asof": "2026-12-29",
+   "src": "ECB Data Portal"
+  },
+  "curve|EUR|ON": {
+   "v": 2.698,
+   "asof": "2026-12-29",
+   "src": "ECB Data Portal"
+  },
+  "curve|GBP|10Y": {
+   "v": 5.0,
+   "asof": "2026-12-17",
+   "src": "Bank of England"
+  },
+  "curve|GBP|5Y": {
+   "v": 4.6351,
+   "asof": "2026-12-17",
+   "src": "Bank of England"
+  },
+  "curve|GBP|ON": {
+   "v": 3.9844,
+   "asof": "2026-12-24",
+   "src": "Bank of England"
+  },
+  "curve|JPY|10Y": {
+   "v": 2.765,
+   "asof": "2026-12-25",
+   "src": "Japan Ministry of Finance"
+  },
+  "curve|JPY|1Y": {
+   "v": 1.779,
+   "asof": "2026-12-25",
+   "src": "Japan Ministry of Finance"
+  },
+  "curve|JPY|2Y": {
+   "v": 1.892,
+   "asof": "2026-12-25",
+   "src": "Japan Ministry of Finance"
+  },
+  "curve|JPY|3Y": {
+   "v": 1.947,
+   "asof": "2026-12-25",
+   "src": "Japan Ministry of Finance"
+  },
+  "curve|JPY|5Y": {
+   "v": 2.164,
+   "asof": "2026-12-25",
+   "src": "Japan Ministry of Finance"
+  },
+  "curve|JPY|7Y": {
+   "v": 2.349,
+   "asof": "2026-12-25",
+   "src": "Japan Ministry of Finance"
+  },
+  "curve|NOK|10Y": {
+   "v": 4.347,
+   "asof": "2026-12-29",
+   "src": "Norges Bank"
+  },
+  "curve|NOK|1Y": {
+   "v": 4.703,
+   "asof": "2026-12-29",
+   "src": "Norges Bank"
+  },
+  "curve|NOK|3M": {
+   "v": 4.426,
+   "asof": "2026-12-29",
+   "src": "Norges Bank"
+  },
+  "curve|NOK|3Y": {
+   "v": 4.593,
+   "asof": "2026-12-29",
+   "src": "Norges Bank"
+  },
+  "curve|NOK|5Y": {
+   "v": 4.431,
+   "asof": "2026-12-29",
+   "src": "Norges Bank"
+  },
+  "curve|NOK|6M": {
+   "v": 4.554,
+   "asof": "2026-12-29",
+   "src": "Norges Bank"
+  },
+  "curve|NOK|ON": {
+   "v": 4.5,
+   "asof": "2026-12-29",
+   "src": "Norges Bank"
+  },
+  "curve|SEK|10Y": {
+   "v": 3.033,
+   "asof": "2026-12-29",
+   "src": "Sveriges Riksbank"
+  },
+  "curve|SEK|1M": {
+   "v": 2.185,
+   "asof": "2026-12-29",
+   "src": "Sveriges Riksbank"
+  },
+  "curve|SEK|2Y": {
+   "v": 2.646,
+   "asof": "2026-12-29",
+   "src": "Sveriges Riksbank"
+  },
+  "curve|SEK|3M": {
+   "v": 2.336,
+   "asof": "2026-12-29",
+   "src": "Sveriges Riksbank"
+  },
+  "curve|SEK|5Y": {
+   "v": 2.839,
+   "asof": "2026-12-29",
+   "src": "Sveriges Riksbank"
+  },
+  "curve|SEK|6M": {
+   "v": 2.463,
+   "asof": "2026-12-29",
+   "src": "Sveriges Riksbank"
+  },
+  "curve|SEK|7Y": {
+   "v": 2.906,
+   "asof": "2026-12-29",
+   "src": "Sveriges Riksbank"
+  },
+  "curve|SEK|ON": {
+   "v": 1.885,
+   "asof": "2026-12-29",
+   "src": "Sveriges Riksbank"
+  },
+  "curve|USD|10Y": {
+   "v": 5.06,
+   "asof": "2026-12-30",
+   "src": "US Treasury par yields"
+  },
+  "curve|USD|1M": {
+   "v": 4.33,
+   "asof": "2026-12-30",
+   "src": "US Treasury par yields"
+  },
+  "curve|USD|1Y": {
+   "v": 4.74,
+   "asof": "2026-12-30",
+   "src": "US Treasury par yields"
+  },
+  "curve|USD|2Y": {
+   "v": 4.83,
+   "asof": "2026-12-30",
+   "src": "US Treasury par yields"
+  },
+  "curve|USD|3M": {
+   "v": 4.46,
+   "asof": "2026-12-30",
+   "src": "US Treasury par yields"
+  },
+  "curve|USD|3Y": {
+   "v": 4.84,
+   "asof": "2026-12-30",
+   "src": "US Treasury par yields"
+  },
+  "curve|USD|5Y": {
+   "v": 4.87,
+   "asof": "2026-12-30",
+   "src": "US Treasury par yields"
+  },
+  "curve|USD|6M": {
+   "v": 4.62,
+   "asof": "2026-12-30",
+   "src": "US Treasury par yields"
+  },
+  "curve|USD|7Y": {
+   "v": 4.95,
+   "asof": "2026-12-30",
+   "src": "US Treasury par yields"
+  },
+  "curve|USD|ON": {
+   "v": 4.21,
+   "asof": "2026-12-29",
+   "src": "New York Fed SOFR"
+  },
+  "spot|AUD/USD": {
+   "v": 0.6473,
+   "asof": "2026-12-30",
+   "src": "ECB reference rates"
+  },
+  "spot|EUR/USD": {
+   "v": 1.0597,
+   "asof": "2026-12-30",
+   "src": "ECB reference rates"
+  },
+  "spot|GBP/USD": {
+   "v": 1.2699,
+   "asof": "2026-12-30",
+   "src": "ECB reference rates"
+  },
+  "spot|NZD/USD": {
+   "v": 0.535,
+   "asof": "2026-12-30",
+   "src": "ECB reference rates"
+  },
+  "spot|USD/CAD": {
+   "v": 1.4441,
+   "asof": "2026-12-30",
+   "src": "ECB reference rates"
+  },
+  "spot|USD/CHF": {
+   "v": 0.8691,
+   "asof": "2026-12-30",
+   "src": "ECB reference rates"
+  },
+  "spot|USD/JPY": {
+   "v": 162.5271,
+   "asof": "2026-12-30",
+   "src": "ECB reference rates"
+  },
+  "spot|USD/NOK": {
+   "v": 10.0241,
+   "asof": "2026-12-30",
+   "src": "ECB reference rates"
+  },
+  "spot|USD/SEK": {
+   "v": 10.5997,
+   "asof": "2026-12-30",
+   "src": "ECB reference rates"
+  },
+  "spot|USD/VND": {
+   "v": 25947.6,
+   "asof": "2026-12-31",
+   "src": "ExchangeRate-API"
+  }
+ }
+}
