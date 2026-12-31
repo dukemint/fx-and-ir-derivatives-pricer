@@ -1,5 +1,4 @@
-[README.md](https://github.com/user-attachments/files/37037148/README.md)
-# fx-derivatives-pricer# FX Derivatives Pricer
+# fx-derivatives-pricer
 
 An interactive, single-file web app that prices FX Forwards, FX Swaps, Interest Rate Swaps (IRS), Cross Currency Swaps (CCS) and European FX Options, for USD/VND and the G10 currencies against USD.
 
