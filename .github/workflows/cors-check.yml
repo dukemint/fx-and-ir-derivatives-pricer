@@ -1,0 +1,12 @@
+name: CORS check
+on:
+  push:
+    branches: [cors-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save jsdom >/dev/null && node live-test.js
