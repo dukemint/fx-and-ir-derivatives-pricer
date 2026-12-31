@@ -97,10 +97,39 @@ async function loadData(){
  const read=async u=>{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
  const [auto,manual]=await Promise.allSettled([read('data.json'),read('manual.json')]);let updated=null,failed=[];
  for(const res of [auto,manual]){if(res.status!=='fulfilled')continue;
-  for(const [k,m] of Object.entries(res.value.values||{})){if(k in DEF&&(m.v===''||typeof m.v==='number')){DEF[k]=m.v;META[k]={src:String(m.src||'').replace(/[<>&"]/g,''),asof:String(m.asof||'').replace(/[<>&"]/g,'')}}}
+  for(const [k,m] of Object.entries(res.value.values||{})){if(k in DEF&&(m.v===''||typeof m.v==='number')){DEF[k]=m.v;META[k]={manual:res===manual,src:String(m.src||'').replace(/[<>&"]/g,''),asof:String(m.asof||'').replace(/[<>&"]/g,'')}}}
   updated=updated||res.value.updated;failed.push(...Object.entries(res.value.status||{}).filter(([,v])=>!v.startsWith('ok')).map(([n])=>n))}
  if(updated)dataNote=`Data last updated ${updated}.`+(failed.length?` Not refreshed: ${failed.join(', ')}.`:'');
  $('data-note').textContent=dataNote;show()}
+// ===== 2b. LIVE REFRESH: sources that allow direct browser requests (CORS) =====
+const grab=async(u,type)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return await r[type||'json']()}finally{clearTimeout(t)}};
+const csvRows=(text,sep)=>{const lines=text.replace(/^\uFEFF/,'').trim().split(/\r?\n/).map(l=>{const out=[''];let q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===sep&&!q)out.push('');else out[out.length-1]+=ch}return out});return lines.slice(1).map(r=>Object.fromEntries(lines[0].map((h,i)=>[h,r[i]])))};
+const rateRow=(c,t,v,asof)=>[`curve|${c}|${t}`,+(+v).toFixed(4),asof,+v>-3&&+v<40];
+const LIVE={
+ 'ECB reference rates (Frankfurter)':async()=>{const d=await grab('https://api.frankfurter.dev/v1/latest?base=EUR'),r=d.rates,u=r.USD;
+  return Object.entries({'EUR/USD':u,'GBP/USD':u/r.GBP,'AUD/USD':u/r.AUD,'NZD/USD':u/r.NZD,'USD/JPY':r.JPY/u,'USD/CHF':r.CHF/u,'USD/CAD':r.CAD/u,'USD/SEK':r.SEK/u,'USD/NOK':r.NOK/u}).map(([p,v])=>['spot|'+p,+v.toFixed(4),d.date,v>0])},
+ 'ExchangeRate-API':async()=>{const d=await grab('https://open.er-api.com/v6/latest/USD'),v=+d.rates.VND;return[['spot|USD/VND',+v.toFixed(1),new Date(d.time_last_update_unix*1000).toISOString().slice(0,10),v>15000&&v<50000]]},
+ 'New York Fed SOFR':async()=>{const d=(await grab('https://markets.newyorkfed.org/api/rates/secured/sofr/last/1.json')).refRates[0];return[rateRow('USD','ON',d.percentRate,d.effectiveDate)]},
+ 'ECB Data Portal':async()=>{const one=async(t,path)=>{const rows=csvRows(await grab(`https://data-api.ecb.europa.eu/service/data/${path}?lastNObservations=1&format=csvdata&detail=dataonly`,'text'),','),x=rows[rows.length-1];return rateRow('EUR',t,x.OBS_VALUE,x.TIME_PERIOD)};
+  return Promise.all([one('ON','EST/B.EU000A2X2A25.WT'),...['3M','6M','1Y','2Y','3Y','5Y','7Y','10Y'].map(t=>one(t,'YC/B.U2.EUR.4F.G_N_A.SV_C_YM.PY_'+t))])},
+ 'Bank of Canada':async()=>{const ids={'AVG.INTWO':'ON',V80691342:'1M',V80691344:'3M',V80691345:'6M',V80691346:'1Y','BD.CDN.2YR.DQ.YLD':'2Y','BD.CDN.3YR.DQ.YLD':'3Y','BD.CDN.5YR.DQ.YLD':'5Y','BD.CDN.7YR.DQ.YLD':'7Y','BD.CDN.10YR.DQ.YLD':'10Y'};
+  const obs=(await grab(`https://www.bankofcanada.ca/valet/observations/${Object.keys(ids).join(',')}/json?recent=15`)).observations.sort((a,b)=>a.d<b.d?-1:1),last={};
+  obs.forEach(o=>Object.entries(ids).forEach(([id,t])=>{if(o[id]&&o[id].v!==''&&o[id].v!=null)last[t]=[o[id].v,o.d]}));return Object.entries(last).map(([t,[v,d]])=>rateRow('CAD',t,v,d))},
+ 'Norges Bank':async()=>{const rows=async path=>{const x=await grab(`https://data.norges-bank.no/api/data/${path}?format=csv&lastNObservations=1`,'text');return csvRows(x,x.split('\n')[0].includes(';')?';':',')};
+  const [on,gov]=await Promise.all([rows('SHORT_RATES/B.NOWA.ON.R'),rows('GOVT_GENERIC_RATES/B..')]),map={'3M':'3M','6M':'6M','12M':'1Y','3Y':'3Y','5Y':'5Y','10Y':'10Y'},cut=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
+  return[...on.map(r=>rateRow('NOK','ON',r.OBS_VALUE,r.TIME_PERIOD)),...gov.filter(r=>map[r.TENOR]&&r.TIME_PERIOD>=cut).map(r=>rateRow('NOK',map[r.TENOR],r.OBS_VALUE,r.TIME_PERIOD))]}
+};
+async function liveRefresh(){
+ const names=Object.keys(LIVE),res=await Promise.allSettled(names.map(n=>LIVE[n]())),ok=[],bad=[];let changed=0;
+ res.forEach((r,i)=>{const n=names[i],rows=r.status==='fulfilled'?r.value.filter(x=>x[3]&&isFinite(x[1])):[];
+  if(!rows.length){bad.push(n);return}ok.push(n);
+  rows.forEach(([k,v,asof])=>{const m=META[k];if(!(k in DEF)||m&&(m.manual||m.asof>asof))return;   // keep manual.json and newer values
+   if(DEF[k]!==v)changed++;DEF[k]=v;META[k]={src:n,asof:String(asof).replace(/[<>&"]/g,'')}})});
+ return{ok,bad,changed}}
+async function refreshNow(){const b=$('refresh');b.disabled=true;b.textContent='Refreshing…';
+ try{await loadData();const r=await liveRefresh();
+  $('live-note').textContent=`Live check at ${new Date().toLocaleTimeString()}: ${r.ok.length} of ${r.ok.length+r.bad.length} sources answered, ${r.changed} value(s) changed.`+(r.bad.length?` No response: ${r.bad.join(', ')}.`:'')}
+ finally{b.disabled=false;b.textContent='Reload latest data';show()}}
 const num=k=>{const v=get(k);return v===''||v===undefined?null:+v};
 
 // ===== 3. CURVE ENGINE (simplified: annual coupons, linear interpolation) =====
@@ -147,7 +176,7 @@ let sub='spot',msg='';
 function renderMD(){
  $('md-body').innerHTML=SUB[sub][1]()+card('Manual input',`<div class="mut">Edit any cell, or paste lines as key,value. Edited cells are outlined and saved in this browser. Keys look like the ones below.</div><textarea id="csv" rows="6" spellcheck="false">${Object.keys(DEF).filter(k=>k.startsWith(sub+'|')&&(sub!=='curve'||k.split('|')[1]===pick.ccy)&&(!['swap','vol'].includes(sub)||k.split('|')[1]===pick.pair)).map(k=>k+','+(get(k)??'')).join('\n')}</textarea><div class="bar"><button id="apply">Apply pasted values</button><button id="reset">Reset all to snapshot</button><span class="mut" role="status">${msg}</span></div>`);msg='';
  document.querySelectorAll('#subnav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===sub))}
-const market=`<div class="grid"><div class="card"><h2>General</h2>${field('md','date',['Valuation date','2026-12-31','date'])}${field('md','vndc',['USD/VND discounting',['Implied from swap points','VND rate curve']])}<div class="mut"><span id="data-note"></span> Check the date next to each value.</div><div class="bar"><button id="refresh">Reload latest data</button></div><div class="mut">USD/VND spot: <a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>.</div></div></div>
+const market=`<div class="grid"><div class="card"><h2>General</h2>${field('md','date',['Valuation date','2026-12-31','date'])}${field('md','vndc',['USD/VND discounting',['Implied from swap points','VND rate curve']])}<div class="mut"><span id="data-note"></span> Check the date next to each value.</div><div class="bar"><button id="refresh">Reload latest data</button></div><div class="mut" id="live-note" role="status"></div><div class="mut">The button fetches G10 and USD/VND spot, SOFR, EUR, CAD and NOK rates directly from the sources. Other values refresh once a day. Cells you edited keep your value.</div><div class="mut">USD/VND spot: <a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>.</div></div></div>
 <nav class="sub" id="subnav" role="tablist">${Object.entries(SUB).map(([k,v])=>`<button role="tab" data-s="${k}">${v[0]}</button>`).join('')}</nav><div id="md-body"></div>`;
 const HELP={fwd:'Covered interest parity: F = S × DF base / DF quote. NPV = ±N × (F − K) × DF quote.',swap:'Two forwards in opposite directions (near and far).',irs:'Single curve: float coupons are the forward rates of the same curve used for discounting. Fixed and float share one payment frequency.',ccs:'Float coupons are projected on each currency rate curve; all flows are discounted on the FX curve (USD/VND swap points, or rate curve plus basis).',opt:'Garman–Kohlhagen. Surface mode: quadratic smile in delta from ATM, 25Δ risk reversal and butterfly. European exercise.'};
 const view=(p,c)=>`<div class="grid"><div class="card"><h2>${c.name}: trade details</h2>${Object.entries(c.fields).map(([k,f])=>field(p,k,f)).join('')}<div class="bar"><button data-fair="${p}">${p==='opt'?'Set strike to forward':p==='irs'||p==='ccs'?'Set to par rate':'Set to fair rate'}</button></div><div class="mut">${HELP[p]}</div></div>
@@ -292,7 +321,7 @@ addEventListener('hashchange',show);
 $('main').addEventListener('click',e=>{const d=e.target.dataset;
  if(d.fair){const p=d.fair;price(p);Object.entries(lastFair[p]||{}).forEach(([k,v])=>$(p+'-'+k).value=v);price(p)}
  else if(d.s){sub=d.s;location.hash='md-'+sub;renderMD()}
- else if(e.target.id==='refresh')loadData();
+ else if(e.target.id==='refresh')refreshNow();
  else if(e.target.id==='reset'){O={};save();msg='Reset to snapshot.';renderMD()}
  else if(e.target.id==='apply'){let n=0,bad=0;$('csv').value.split('\n').filter(l=>l.trim()).forEach(l=>{const i=l.lastIndexOf(','),k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(i>0&&k in DEF&&(v===''||isFinite(+v))){put(k,v);n++}else bad++});save();msg=`${n} lines applied`+(bad?`, ${bad} not recognised`:'');renderMD()}});
 $('main').addEventListener('change',e=>{const d=e.target.dataset;
