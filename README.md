@@ -4,7 +4,7 @@ An interactive, single-file web app that prices FX Forwards, FX Swaps, Interest 
 
 > **For learning purposes only.** Not for trading, valuation or investment decisions. Market data comes from public sources on different dates, and some of it is illustrative.
 
-**Live demo:** https://dukemint.github.io/fx-derivatives-pricer/
+**Live demo:** https://dukemint.github.io/fx-and-ir-derivatives-pricer/
 
 ## Features
 
