@@ -1,0 +1,28 @@
+name: CORS check
+on:
+  push:
+    branches: [cors-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          Y=$(date +%Y)
+          for u in \
+           "https://open.er-api.com/v6/latest/USD" \
+           "https://api.frankfurter.app/latest?from=USD" \
+           "https://api.frankfurter.dev/v1/latest?base=USD" \
+           "https://markets.newyorkfed.org/api/rates/secured/sofr/last/1.json" \
+           "https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2X2A25.WT?lastNObservations=1&format=csvdata" \
+           "https://www.bankofcanada.ca/valet/observations/AVG.INTWO/json?recent=1" \
+           "https://data.norges-bank.no/api/data/SHORT_RATES/B.NOWA.ON.R?format=csv&lastNObservations=1" \
+           "https://api.riksbank.se/swestr/v1/latest/SWESTR" \
+           "https://api.riksbank.se/swea/v1/Observations/Latest/SEGVB2YC" \
+           "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/$Y/all?type=daily_treasury_yield_curve&field_tdr_date_value=$Y&page&_format=csv" \
+           "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/jgbcme.csv" \
+           "https://www.rba.gov.au/statistics/tables/csv/f1-data.csv" ; do
+            h=$(curl -sS -L -m 40 -o /dev/null -D - -H "Origin: https://dukemint.github.io" "$u" || true)
+            echo "RESULT $(echo "$h" | grep -E '^HTTP' | tail -1 | tr -d '\r') | acao=$(echo "$h" | grep -i '^access-control-allow-origin' | tail -1 | cut -d' ' -f2 | tr -d '\r') | $u"
+          done
