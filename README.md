@@ -135,6 +135,14 @@ A GitHub Actions workflow runs `scripts/update_data.py` every day at about 07:30
 
 **Volatility is illustrative and basis is set to 0. Neither is market data.**
 
+**Reload latest data** re-reads the deployed files, then requests fresh values from the browser:
+
+| Refreshed on click | Daily only (the source blocks browser requests, or is not wired up) |
+|---|---|
+| G10 spot ([Frankfurter](https://frankfurter.dev), ECB rates), USD/VND spot, SOFR, EUR, CAD and NOK rates | US Treasury curve, JPY, GBP, AUD, SEK |
+
+Most of these sources publish once per business day, so a click often returns the same values. Values fetched on click are not saved; reloading the page returns to the daily data.
+
 To update a manual value, edit `v` and `asof` in `manual.json` on GitHub and commit. The site is redeployed automatically.
 
 Third-party data remains subject to each provider's terms of use.
