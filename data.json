@@ -1,9 +1,9 @@
 {
- "updated": "2026-12-31 09:20 UTC",
+ "updated": "2027-01-01 07:23 UTC",
  "status": {
   "ECB reference rates": "ok (9 values)",
   "ExchangeRate-API": "ok (1 values)",
-  "US Treasury par yields": "ok (9 values)",
+  "US Treasury par yields": "failed: HTTPError: HTTP Error 404: Not Found",
   "New York Fed SOFR": "ok (1 values)",
   "ECB Data Portal": "ok (9 values)",
   "Bank of Canada": "ok (10 values)",
@@ -40,53 +40,53 @@
    "src": "Reserve Bank of Australia"
   },
   "curve|CAD|10Y": {
-   "v": 3.74,
-   "asof": "2026-12-29",
+   "v": 3.72,
+   "asof": "2026-12-30",
    "src": "Bank of Canada"
   },
   "curve|CAD|1M": {
-   "v": 2.72,
-   "asof": "2026-12-23",
+   "v": 2.68,
+   "asof": "2026-12-30",
    "src": "Bank of Canada"
   },
   "curve|CAD|1Y": {
-   "v": 3.12,
-   "asof": "2026-12-23",
+   "v": 3.1,
+   "asof": "2026-12-30",
    "src": "Bank of Canada"
   },
   "curve|CAD|2Y": {
-   "v": 3.27,
-   "asof": "2026-12-29",
+   "v": 3.23,
+   "asof": "2026-12-30",
    "src": "Bank of Canada"
   },
   "curve|CAD|3M": {
-   "v": 2.81,
-   "asof": "2026-12-23",
+   "v": 2.82,
+   "asof": "2026-12-30",
    "src": "Bank of Canada"
   },
   "curve|CAD|3Y": {
-   "v": 3.34,
-   "asof": "2026-12-29",
+   "v": 3.31,
+   "asof": "2026-12-30",
    "src": "Bank of Canada"
   },
   "curve|CAD|5Y": {
-   "v": 3.43,
-   "asof": "2026-12-29",
+   "v": 3.4,
+   "asof": "2026-12-30",
    "src": "Bank of Canada"
   },
   "curve|CAD|6M": {
-   "v": 2.92,
-   "asof": "2026-12-23",
+   "v": 2.91,
+   "asof": "2026-12-30",
    "src": "Bank of Canada"
   },
   "curve|CAD|7Y": {
-   "v": 3.54,
-   "asof": "2026-12-29",
+   "v": 3.51,
+   "asof": "2026-12-30",
    "src": "Bank of Canada"
   },
   "curve|CAD|ON": {
-   "v": 2.83,
-   "asof": "2026-12-29",
+   "v": 2.87,
+   "asof": "2026-12-30",
    "src": "Bank of Canada"
   },
   "curve|EUR|10Y": {
@@ -145,8 +145,8 @@
    "src": "Bank of England"
   },
   "curve|GBP|ON": {
-   "v": 3.9844,
-   "asof": "2026-12-24",
+   "v": 3.9856,
+   "asof": "2026-12-29",
    "src": "Bank of England"
   },
   "curve|JPY|10Y": {
@@ -300,58 +300,58 @@
    "src": "US Treasury par yields"
   },
   "curve|USD|ON": {
-   "v": 4.21,
-   "asof": "2026-12-29",
+   "v": 4.2,
+   "asof": "2026-12-30",
    "src": "New York Fed SOFR"
   },
   "spot|AUD/USD": {
-   "v": 0.6473,
-   "asof": "2026-12-30",
+   "v": 0.6482,
+   "asof": "2026-12-31",
    "src": "ECB reference rates"
   },
   "spot|EUR/USD": {
-   "v": 1.0597,
-   "asof": "2026-12-30",
+   "v": 1.0585,
+   "asof": "2026-12-31",
    "src": "ECB reference rates"
   },
   "spot|GBP/USD": {
-   "v": 1.2699,
-   "asof": "2026-12-30",
+   "v": 1.2707,
+   "asof": "2026-12-31",
    "src": "ECB reference rates"
   },
   "spot|NZD/USD": {
-   "v": 0.535,
-   "asof": "2026-12-30",
+   "v": 0.5339,
+   "asof": "2026-12-31",
    "src": "ECB reference rates"
   },
   "spot|USD/CAD": {
-   "v": 1.4441,
-   "asof": "2026-12-30",
+   "v": 1.4434,
+   "asof": "2026-12-31",
    "src": "ECB reference rates"
   },
   "spot|USD/CHF": {
-   "v": 0.8691,
-   "asof": "2026-12-30",
+   "v": 0.87,
+   "asof": "2026-12-31",
    "src": "ECB reference rates"
   },
   "spot|USD/JPY": {
-   "v": 162.5271,
-   "asof": "2026-12-30",
+   "v": 162.598,
+   "asof": "2026-12-31",
    "src": "ECB reference rates"
   },
   "spot|USD/NOK": {
-   "v": 10.0241,
-   "asof": "2026-12-30",
+   "v": 10.0076,
+   "asof": "2026-12-31",
    "src": "ECB reference rates"
   },
   "spot|USD/SEK": {
-   "v": 10.5997,
-   "asof": "2026-12-30",
+   "v": 10.607,
+   "asof": "2026-12-31",
    "src": "ECB reference rates"
   },
   "spot|USD/VND": {
-   "v": 25947.6,
-   "asof": "2026-12-31",
+   "v": 26007.2,
+   "asof": "2027-01-01",
    "src": "ExchangeRate-API"
   }
  }
